@@ -1,75 +1,83 @@
 # web-mcp
 
 [![CI](https://github.com/rangertaha/web-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/rangertaha/web-mcp/actions/workflows/ci.yml)
-[![Status: under construction](https://img.shields.io/badge/status-under%20construction-orange)](#-under-construction)
 
-<div align="center">
+An [MCP](https://modelcontextprotocol.io) server written in Go for fetching web pages.
+It runs over stdio so Claude Desktop, Claude Code, Cursor and other MCP clients can call it.
 
-## 🚧 &nbsp; UNDER CONSTRUCTION &nbsp; 🚧
+This is an early version with one read-only toolset. Search is next (see TODO).
+Tool names and config may still change.
 
-**This server is an early scaffold — a work in progress.**
+* No credentials needed
+* Response bodies are capped (1 MiB by default) so a large page doesn't fill the model's context
+* `WEB_TOOLSETS` turns toolsets on or off and `WEB_READONLY` hides any tool that writes
 
-It runs over stdio with **one read-only toolset** wired end-to-end.<br>
-More toolsets are on the way (see the **TODO** list below).<br>
-APIs, configuration, and tool names may still change.
+## Requirements
 
-</div>
+* [Go](https://go.dev/doc/install) to build from source
 
----
-
-A [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server, written
-in Go, exposing **web fetch** (and, later, search) as tools an LLM client
-(Claude Desktop/Code, Cursor, and others) can call.
-
-## Features
-
-- **Typed tools with schemas**: every tool has an auto-generated JSON Schema for
-  its input and output, inferred from Go structs.
-- **Read-only switch**: `WEB_READONLY=true` hides every mutating tool.
-- **Toolset filtering**: enable only the areas you need with `WEB_TOOLSETS`.
-- **No credentials required** for fetching.
-
-## Install
+## Installation
 
 ```sh
 go install github.com/rangertaha/web-mcp/cmd/web@latest
 ```
 
-Or build from source:
+Or build from source, the binary ends up in `./bin/web`
 
 ```sh
 git clone https://github.com/rangertaha/web-mcp
 cd web-mcp
-make build        # produces ./bin/web
-```
-
-## CLI
-
-```sh
-web mcp      # run the MCP server over stdio (default when no subcommand)
-web test     # verify outbound connectivity
+make build
 ```
 
 ## Configuration
 
-| Variable         | Required | Description                                                |
-| ---------------- | :------: | ---------------------------------------------------------- |
-| `WEB_USER_AGENT` |    no    | User-Agent for outbound requests (default `web-mcp`).      |
-| `WEB_MAX_BYTES`  |    no    | Cap on returned body size in bytes (default `1048576`).    |
-| `WEB_TOOLSETS`   |    no    | Comma-separated toolset names to enable, or `all`.         |
-| `WEB_READONLY`   |    no    | `true` to expose only read-only tools.                     |
+Everything is read from the environment. For local development, copy `.env.example`
+to `.env` and the server loads it on startup. Variables already set in the shell win.
 
-## Toolsets
+| Variable         | Required | Description |
+| ---------------- | :------: | ----------- |
+| `WEB_USER_AGENT` | no | User-Agent for outbound requests (default `web-mcp`) |
+| `WEB_MAX_BYTES`  | no | Max bytes of a response body to return (default `1048576`) |
+| `WEB_TOOLSETS`   | no | Comma-separated toolsets to enable, or `all` (default) |
+| `WEB_READONLY`   | no | `true` to expose only read-only tools |
 
-| Toolset | Covers                                              |
-| ------- | --------------------------------------------------- |
-| `fetch` | fetch the contents of an http(s) URL (`fetch_url`)  |
+## Usage
 
-### TODO toolsets
+Check outbound connectivity (fetches `https://example.com`)
 
-- `search` — web search via a provider API (Brave/Tavily/SerpAPI); needs a key.
-- `extract` — HTML-to-text / readability extraction and metadata.
+```sh
+web test
+```
+
+Run the MCP server over stdio (this is also what a bare `web` does)
+
+```sh
+web mcp
+```
+
+Add it to Claude Code
+
+```sh
+claude mcp add web -- web mcp
+```
+
+The repo also has a `.mcp.json` that runs the server with `go run`, so Claude Code
+picks it up when opened in a checkout.
+
+## Tools
+
+| Toolset | Tools |
+| ------- | ----- |
+| `fetch` | `fetch_url` returns the body (truncated), status and content type of an http(s) URL |
+
+There is one prompt, `summarize_url`, which fetches a page and summarizes it.
+
+## TODO
+
+* `search` toolset: web search through a provider API (Brave, Tavily or SerpAPI), needs a key
+* `extract` toolset: HTML to text extraction and page metadata
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+[MIT](LICENSE)
